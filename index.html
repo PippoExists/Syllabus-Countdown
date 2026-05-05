@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syllabus Countdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Newsreader:ital,wght@0,400;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #181818;
+    --border: #222222;
+    --gold: #E89A1E;
+    --gold-dim: rgba(232,154,30,0.12);
+    --gold-glow: rgba(232,154,30,0.06);
+    --text: #f0f0f0;
+    --text-muted: #555;
+    --text-dim: #888;
+    --red: #E84040;
+    --red-dim: rgba(232,64,64,0.12);
+    --amber: #E89A1E;
+    --amber-dim: rgba(232,154,30,0.12);
+    --blue: #4A90D9;
+    --blue-dim: rgba(74,144,217,0.12);
+    --green: #3DBE7A;
+    --green-dim: rgba(61,190,122,0.12);
+    --done: #2a2a2a;
+    --radius: 10px;
+    --sidebar: 240px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+  }
+
+  /* ── TOAST ── */
+  #toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text-dim);
+    animation: toastIn 0.2s ease;
+    max-width: 280px;
+  }
+  @keyframes toastIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform:none; } }
+
+  /* ── LOADING ── */
+  #loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,8,8,0.85);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+  #loading-overlay.active { display: flex; }
+  .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-label { color: var(--text-muted); font-size: 13px; letter-spacing: 0.08em; }
+
+  /* ── INPUT SCREEN ── */
+  #input-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+  #input-screen::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(232,154,30,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    width: 560px;
+    max-width: 95vw;
+    position: relative;
+    z-index: 1;
+  }
+  .input-logo {
+    margin-bottom: 28px;
+  }
+  .input-logo .label {
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .input-logo .wordmark {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--bg);
+    border-radius: 8px;
+    padding: 3px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    flex: 1;
+    padding: 7px;
+    text-align: center;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 500;
+    color: var(--text-muted);
+    border: none;
+    background: transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+  .tab.active {
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  textarea {
+    width: 100%;
+    height: 200px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    color: var(--text);
+    font-family: 'Newsreader', serif;
+    font-size: 13px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+    line-height: 1.6;
+  }
+  textarea:focus { border-color: var(--gold); }
+  textarea::placeholder { color: var(--text-muted); font-style: italic; }
+
+  .upload-zone {
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--bg);
+  }
+  .upload-zone:hover, .upload-zone.dragging {
+    border-color: var(--gold);
+    background: var(--gold-glow);
+  }
+  .upload-zone-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+    opacity: 0.4;
+  }
+  .upload-zone p { color: var(--text-muted); font-size: 13px; }
+  .upload-zone span { color: var(--gold); }
+  #pdf-input { display: none; }
+  #file-name { color: var(--text-dim); font-size: 12px; margin-top: 10px; text-align:center; }
+
+  .cta-btn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px;
+    background: var(--gold);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    text-transform: uppercase;
+  }
+  .cta-btn:hover { opacity: 0.9; }
+  .cta-btn:active { transform: scale(0.99); }
+
+  /* ── MAIN LAYOUT ── */
+  #app {
+    display: none;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #app.active {
+    display: flex;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar);
+    min-width: var(--sidebar);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px;
+    gap: 24px;
+    overflow-y: auto;
+  }
+  .logo { }
+  .logo .label {
+    font-size: 8px;
+    letter-spacing: 0.22em;
+    color: var(--gold);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .logo .wordmark {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .stat-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .stat-card.urgent .stat-value { color: var(--red); }
+  .stat-card.week .stat-value { color: var(--amber); }
+  .stat-card.done .stat-value { color: var(--green); }
+
+  /* Filters */
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .filter-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .filter-btn {
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-btn:hover { background: var(--bg); color: var(--text); }
+  .filter-btn.active { background: var(--gold-dim); color: var(--gold); }
+  .filter-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Sidebar actions */
+  .sidebar-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+  .action-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+  .action-btn:hover { border-color: var(--text-muted); color: var(--text); }
+  .action-btn.primary {
+    background: var(--gold-dim);
+    border-color: rgba(232,154,30,0.3);
+    color: var(--gold);
+  }
+  .action-btn.primary:hover { background: rgba(232,154,30,0.2); }
+
+  /* ── MAIN CONTENT ── */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 32px 48px;
+  }
+  .main::-webkit-scrollbar { width: 4px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .sidebar::-webkit-scrollbar { width: 3px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Section headers */
+  .group-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0 14px;
+  }
+  .group-header:first-child { margin-top: 0; }
+  .group-header-label {
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .group-header-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .group-header.urgent .group-header-label { color: var(--red); }
+  .group-header.amber .group-header-label { color: var(--amber); }
+  .group-header.blue .group-header-label { color: var(--blue); }
+  .group-header.green .group-header-label { color: var(--green); }
+  .group-header.done .group-header-label { color: var(--text-muted); }
+
+  /* Deadline cards */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .deadline-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.15s, transform 0.15s;
+    animation: cardIn 0.3s ease both;
+    border-left-width: 3px;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+  .deadline-card:hover { background: #161616; }
+  .deadline-card.urgent { border-left-color: var(--red); }
+  .deadline-card.amber { border-left-color: var(--amber); }
+  .deadline-card.blue { border-left-color: var(--blue); }
+  .deadline-card.green { border-left-color: var(--green); }
+  .deadline-card.done-card { border-left-color: var(--border); opacity: 0.5; }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-countdown {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+  .card-countdown.urgent { color: var(--red); }
+  .card-countdown.amber { color: var(--amber); }
+  .card-countdown.blue { color: var(--blue); }
+  .card-countdown.green { color: var(--green); }
+  .card-countdown.done { color: var(--text-muted); }
+  .countdown-unit {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+  .card-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 100px;
+    flex-shrink: 0;
+  }
+  .badge-quiz { background: rgba(74,144,217,0.15); color: var(--blue); }
+  .badge-exam { background: rgba(232,64,64,0.15); color: var(--red); }
+  .badge-assignment { background: rgba(232,154,30,0.15); color: var(--amber); }
+  .badge-project { background: rgba(61,190,122,0.15); color: var(--green); }
+  .badge-other { background: rgba(136,136,136,0.15); color: var(--text-dim); }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+  }
+  .card-date {
+    font-family: 'Newsreader', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .card-actions {
+    display: flex;
+    gap: 5px;
+    margin-top: 4px;
+  }
+  .card-btn {
+    flex: 1;
+    padding: 6px 0;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+    letter-spacing: 0.04em;
+  }
+  .card-btn:hover { border-color: var(--text-muted); color: var(--text); }
+  .card-btn.cal-btn { color: var(--gold); border-color: rgba(232,154,30,0.25); }
+  .card-btn.cal-btn:hover { background: var(--gold-dim); }
+  .card-btn.done-btn.is-done { color: var(--green); border-color: rgba(61,190,122,0.25); }
+  .card-btn.delete-btn:hover { color: var(--red); border-color: rgba(232,64,64,0.25); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-label">Parsing PDF…</div>
+</div>
+
+<!-- INPUT SCREEN -->
+<div id="input-screen">
+  <div class="input-card">
+    <div class="input-logo">
+      <div class="label">Syllabus</div>
+      <div class="wordmark">Countdown</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('paste')">Paste Text</button>
+      <button class="tab" onclick="switchTab('upload')">Upload PDF</button>
+    </div>
+
+    <div id="pane-paste" class="tab-pane active">
+      <textarea id="syllabus-text" placeholder="Paste your syllabus here — due dates, quiz schedules, everything…"></textarea>
+    </div>
+
+    <div id="pane-upload" class="tab-pane">
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('pdf-input').click()"
+           ondragover="handleDragOver(event)" ondrop="handleDrop(event)" ondragleave="handleDragLeave(event)">
+        <div class="upload-zone-icon">⬆</div>
+        <p>Drop your PDF here or <span>browse</span></p>
+      </div>
+      <div id="file-name"></div>
+      <input type="file" id="pdf-input" accept=".pdf" onchange="handleFileSelect(event)">
+    </div>
+
+    <button class="cta-btn" onclick="parseAndShow()">Extract Deadlines →</button>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="label">Syllabus</div>
+      <div class="wordmark">Countdown</div>
+    </div>
+
+    <div>
+      <div class="section-label">Overview</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-card urgent">
+          <div class="stat-value" id="stat-urgent">0</div>
+          <div class="stat-label">Urgent</div>
+        </div>
+        <div class="stat-card week">
+          <div class="stat-value" id="stat-week">0</div>
+          <div class="stat-label">This Week</div>
+        </div>
+        <div class="stat-card done">
+          <div class="stat-value" id="stat-done">0</div>
+          <div class="stat-label">Done</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Filter</div>
+      <div class="filter-list">
+        <button class="filter-btn active" onclick="setFilter('all')">
+          <span class="filter-dot" style="background:#555"></span> All
+        </button>
+        <button class="filter-btn" onclick="setFilter('urgent')">
+          <span class="filter-dot" style="background:var(--red)"></span> Urgent
+        </button>
+        <button class="filter-btn" onclick="setFilter('week')">
+          <span class="filter-dot" style="background:var(--amber)"></span> This Week
+        </button>
+        <button class="filter-btn" onclick="setFilter('upcoming')">
+          <span class="filter-dot" style="background:var(--blue)"></span> Upcoming
+        </button>
+        <button class="filter-btn" onclick="setFilter('later')">
+          <span class="filter-dot" style="background:var(--green)"></span> Later
+        </button>
+        <button class="filter-btn" onclick="setFilter('completed')">
+          <span class="filter-dot" style="background:var(--border)"></span> Completed
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-actions">
+      <button class="action-btn primary" onclick="exportAllICS()">Export All to Calendar</button>
+      <button class="action-btn" onclick="resetToInput()">Parse New Syllabus</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main-content"></main>
+</div>
+
+<script>
+// ── PDF.js setup ──
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+let deadlines = [];
+let currentFilter = 'all';
+let activeTab = 'paste';
+let pendingPdfText = '';
+
+// ── STORAGE ──
+function saveDeadlines() {
+  localStorage.setItem('syllabusDeadlines', JSON.stringify(deadlines));
+}
+function loadDeadlines() {
+  const saved = localStorage.getItem('syllabusDeadlines');
+  if (saved) {
+    try { return JSON.parse(saved); } catch(e) {}
+  }
+  return null;
+}
+
+// ── UI HELPERS ──
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function showLoading(show) {
+  document.getElementById('loading-overlay').classList.toggle('active', show);
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', (i === 0 && tab === 'paste') || (i === 1 && tab === 'upload'));
+  });
+  document.getElementById('pane-paste').classList.toggle('active', tab === 'paste');
+  document.getElementById('pane-upload').classList.toggle('active', tab === 'upload');
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('dragging');
+}
+function handleDragLeave() {
+  document.getElementById('upload-zone').classList.remove('dragging');
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragging');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') processPDF(file);
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processPDF(file);
+}
+
+async function processPDF(file) {
+  document.getElementById('file-name').textContent = file.name;
+  showLoading(true);
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let text = '';
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map(item => item.str).join(' ') + '\n';
+    }
+    pendingPdfText = text;
+  } catch(e) {
+    toast('Could not read PDF. Try pasting the text instead.');
+  }
+  showLoading(false);
+}
+
+// ── PARSING ──
+const MONTHS = {
+  jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,
+  january:1,february:2,march:3,april:4,june:6,july:7,august:8,
+  september:9,october:10,november:11,december:12
+};
+const MONTH_NAMES = ['','January','February','March','April','May','June',
+  'July','August','September','October','November','December'];
+
+function detectYear(text) {
+  const m = text.match(/\b(202[4-9]|203\d)\b/);
+  return m ? parseInt(m[1]) : new Date().getFullYear();
+}
+
+function parseMonthDay(monthStr, dayStr, year) {
+  const m = MONTHS[monthStr.toLowerCase()];
+  if (!m) return null;
+  const d = parseInt(dayStr);
+  if (!d || d < 1 || d > 31) return null;
+  return new Date(year, m - 1, d);
+}
+
+function cleanTitle(raw) {
+  let t = raw.trim();
+  // Cut at first comma or period
+  t = t.split(/[,\.]/)[0].trim();
+  // Remove leading/trailing filler words
+  t = t.replace(/^(the|a|an|please|note|important|reminder|deadline|due|submit|submission)\s+/gi, '');
+  // Collapse whitespace
+  t = t.replace(/\s+/g, ' ').trim();
+  // Max 60 chars
+  if (t.length > 60) t = t.slice(0, 57) + '…';
+  return t || 'Deadline';
+}
+
+function detectType(title, rawLine) {
+  const s = (title + ' ' + rawLine).toLowerCase();
+  if (/quiz|quizzes/.test(s)) return 'quiz';
+  if (/exam|midterm|final/.test(s)) return 'exam';
+  if (/project|presentation/.test(s)) return 'project';
+  if (/assignment|homework|hw|lab|reading|response|paper|essay|discussion/.test(s)) return 'assignment';
+  return 'other';
+}
+
+function urgency(date) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  const days = Math.round((date - now) / 86400000);
+  if (days < 0) return 'past';
+  if (days <= 2) return 'urgent';
+  if (days <= 7) return 'amber';
+  if (days <= 21) return 'blue';
+  return 'green';
+}
+
+function daysLeft(date) {
+  const now = new Date(); now.setHours(0,0,0,0);
+  return Math.round((date - now) / 86400000);
+}
+
+function parseDeadlines(text) {
+  const year = detectYear(text);
+  const found = [];
+  const seen = new Set();
+  let quizCount = 0;
+
+  function addItem(date, title, rawLine) {
+    if (!date || isNaN(date)) return;
+    const key = date.toDateString() + '|' + title.slice(0,20);
+    if (seen.has(key)) return;
+    seen.add(key);
+    found.push({
+      id: Date.now() + Math.random(),
+      date: date.toISOString(),
+      title: title,
+      type: detectType(title, rawLine),
+      done: false
+    });
+  }
+
+  const lines = text.split(/\n/);
+  const monthRx = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+
+  for (const line of lines) {
+    const l = line.trim();
+    if (!l) continue;
+
+    // Pattern: "EOD Mon [Month] [Day]" → Quiz N
+    {
+      const rx = new RegExp(`eod\\s+\\w+\\s+(${monthRx})\\s+(\\d{1,2})`, 'gi');
+      let m;
+      while ((m = rx.exec(l)) !== null) {
+        quizCount++;
+        const d = parseMonthDay(m[1], m[2], year);
+        addItem(d, `Quiz ${quizCount}`, l);
+      }
+    }
+
+    // Pattern: "due [by] [Month] [Day]"
+    {
+      const rx = new RegExp(`due\\s+(?:by\\s+)?(${monthRx})\\s+(\\d{1,2})`, 'gi');
+      let m;
+      while ((m = rx.exec(l)) !== null) {
+        // grab title from context
+        let title = l.replace(/due\s+(?:by\s+)?/gi, '').replace(m[0], '').trim();
+        title = cleanTitle(title || l);
+        const d = parseMonthDay(m[1], m[2], year);
+        addItem(d, title, l);
+      }
+    }
+
+    // Pattern: "submission due [Month] [Day]"
+    {
+      const rx = new RegExp(`submission\\s+due\\s+(${monthRx})\\s+(\\d{1,2})`, 'gi');
+      let m;
+      while ((m = rx.exec(l)) !== null) {
+        let title = cleanTitle(l.replace(m[0], '').trim() || l);
+        const d = parseMonthDay(m[1], m[2], year);
+        addItem(d, title, l);
+      }
+    }
+
+    // Pattern: MM/DD or MM/DD/YYYY
+    {
+      const rx = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b/g;
+      let m;
+      while ((m = rx.exec(l)) !== null) {
+        const mo = parseInt(m[1]);
+        const dy = parseInt(m[2]);
+        const yr = m[3] ? parseInt(m[3]) : year;
+        if (mo < 1 || mo > 12 || dy < 1 || dy > 31) continue;
+        const d = new Date(yr, mo - 1, dy);
+        const title = cleanTitle(l.replace(m[0], '').trim() || l);
+        addItem(d, title, l);
+      }
+    }
+
+    // Pattern: "Month Day - Title" or "Title - Month Day"
+    {
+      const rx1 = new RegExp(`^(${monthRx})\\s+(\\d{1,2})\\s*[–\\-]\\s*(.+)$`, 'i');
+      const rx2 = new RegExp(`^(.+?)\\s*[–\\-]\\s*(${monthRx})\\s+(\\d{1,2})$`, 'i');
+      let m;
+      if ((m = rx1.exec(l))) {
+        const d = parseMonthDay(m[1], m[2], year);
+        addItem(d, cleanTitle(m[3]), l);
+      } else if ((m = rx2.exec(l))) {
+        const d = parseMonthDay(m[2], m[3], year);
+        addItem(d, cleanTitle(m[1]), l);
+      }
+    }
+  }
+
+  // Sort by date
+  found.sort((a, b) => new Date(a.date) - new Date(b.date));
+  return found;
+}
+
+// ── RENDER ──
+function urgencyClass(item) {
+  if (item.done) return 'done';
+  return urgency(new Date(item.date));
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { weekday:'short', month:'long', day:'numeric', year:'numeric' });
+}
+
+function typeBadge(type) {
+  return `<span class="card-badge badge-${type}">${type}</span>`;
+}
+
+function renderCard(item, delay) {
+  const d = new Date(item.date);
+  const dl = daysLeft(d);
+  const urg = urgencyClass(item);
+  const cardClass = item.done ? 'done-card' : urg;
+  const countClass = item.done ? 'done' : urg;
+  const countTxt = item.done ? '✓' : (dl < 0 ? 'Past' : dl === 0 ? 'Today' : dl);
+  const unitTxt = item.done ? 'completed' : (dl < 0 ? 'overdue' : dl === 0 ? '' : dl === 1 ? 'day left' : 'days left');
+  const doneLabel = item.done ? 'Undo' : 'Done';
+  const doneClass = item.done ? 'done-btn is-done' : 'done-btn';
+  const animDelay = Math.min(delay * 40, 400);
+
+  return `
+    <div class="deadline-card ${cardClass}" id="card-${item.id}" style="animation-delay:${animDelay}ms">
+      <div class="card-top">
+        <div>
+          <div class="card-countdown ${countClass}">${countTxt}</div>
+          <div class="countdown-unit">${unitTxt}</div>
+        </div>
+        ${typeBadge(item.type)}
+      </div>
+      <div class="card-title">${escHtml(item.title)}</div>
+      <div class="card-date">${formatDate(item.date)}</div>
+      <div class="card-actions">
+        <button class="card-btn cal-btn" onclick="exportOneICS('${item.id}')">+ Calendar</button>
+        <button class="card-btn ${doneClass}" onclick="toggleDone('${item.id}')">${doneLabel}</button>
+        <button class="card-btn delete-btn" onclick="deleteItem('${item.id}')">Delete</button>
+      </div>
+    </div>`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function groupHeader(cls, label) {
+  return `<div class="group-header ${cls}">
+    <span class="group-header-label">${label}</span>
+    <div class="group-header-line"></div>
+  </div>`;
+}
+
+function getFilteredItems() {
+  if (currentFilter === 'all') return deadlines.filter(x => !x.done);
+  if (currentFilter === 'completed') return deadlines.filter(x => x.done);
+  if (currentFilter === 'urgent') return deadlines.filter(x => !x.done && urgency(new Date(x.date)) === 'urgent');
+  if (currentFilter === 'week') return deadlines.filter(x => !x.done && urgency(new Date(x.date)) === 'amber');
+  if (currentFilter === 'upcoming') return deadlines.filter(x => !x.done && urgency(new Date(x.date)) === 'blue');
+  if (currentFilter === 'later') return deadlines.filter(x => !x.done && urgency(new Date(x.date)) === 'green');
+  return deadlines;
+}
+
+function renderMain() {
+  const container = document.getElementById('main-content');
+  const items = getFilteredItems();
+
+  if (items.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <div class="empty-state-icon">📋</div>
+      <p>No deadlines in this category.</p>
+    </div>`;
+    return;
+  }
+
+  if (currentFilter === 'all') {
+    // Group by urgency
+    const groups = [
+      { key: 'urgent', cls: 'urgent', label: 'Urgent — 0 to 2 Days' },
+      { key: 'amber',  cls: 'amber',  label: 'This Week — 3 to 7 Days' },
+      { key: 'blue',   cls: 'blue',   label: 'Upcoming — 8 to 21 Days' },
+      { key: 'green',  cls: 'green',  label: 'Later — 22+ Days' },
+      { key: 'past',   cls: 'done',   label: 'Past Due' },
+    ];
+    let html = '';
+    let globalDelay = 0;
+    for (const g of groups) {
+      const gItems = items.filter(x => urgency(new Date(x.date)) === g.key);
+      if (!gItems.length) continue;
+      html += groupHeader(g.cls, g.label);
+      html += '<div class="cards-grid">';
+      for (const item of gItems) {
+        html += renderCard(item, globalDelay++);
+      }
+      html += '</div>';
+    }
+    container.innerHTML = html;
+  } else if (currentFilter === 'completed') {
+    let html = groupHeader('done', 'Completed');
+    html += '<div class="cards-grid">';
+    items.forEach((item, i) => { html += renderCard(item, i); });
+    html += '</div>';
+    container.innerHTML = html;
+  } else {
+    let html = '<div class="cards-grid">';
+    items.forEach((item, i) => { html += renderCard(item, i); });
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  updateStats();
+}
+
+function updateStats() {
+  const active = deadlines.filter(x => !x.done);
+  document.getElementById('stat-total').textContent = deadlines.length;
+  document.getElementById('stat-urgent').textContent =
+    active.filter(x => urgency(new Date(x.date)) === 'urgent').length;
+  document.getElementById('stat-week').textContent =
+    active.filter(x => urgency(new Date(x.date)) === 'amber').length;
+  document.getElementById('stat-done').textContent =
+    deadlines.filter(x => x.done).length;
+}
+
+// ── ACTIONS ──
+function toggleDone(id) {
+  const item = deadlines.find(x => String(x.id) === String(id));
+  if (!item) return;
+  item.done = !item.done;
+  saveDeadlines();
+  renderMain();
+}
+
+function deleteItem(id) {
+  deadlines = deadlines.filter(x => String(x.id) !== String(id));
+  saveDeadlines();
+  renderMain();
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach((btn, i) => {
+    const filters = ['all','urgent','week','upcoming','later','completed'];
+    btn.classList.toggle('active', filters[i] === f);
+  });
+  renderMain();
+}
+
+// ── ICS GENERATION ──
+function formatICSDate(dateStr) {
+  const d = new Date(dateStr);
+  const pad = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`;
+}
+
+function makeICS(items) {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Syllabus Countdown//EN',
+    'CALSCALE:GREGORIAN',
+  ];
+  for (const item of items) {
+    const dt = formatICSDate(item.date);
+    const dtNext = formatICSDate(new Date(new Date(item.date).getTime() + 86400000).toISOString());
+    const uid = `${item.id}@syllabus-countdown`;
+    lines.push('BEGIN:VEVENT');
+    lines.push(`UID:${uid}`);
+    lines.push(`DTSTART;VALUE=DATE:${dt}`);
+    lines.push(`DTEND;VALUE=DATE:${dtNext}`);
+    lines.push(`SUMMARY:${item.title}`);
+    lines.push(`DESCRIPTION:Type: ${item.type}`);
+    lines.push('END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+
+function downloadICS(content, filename) {
+  const blob = new Blob([content], { type: 'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportOneICS(id) {
+  const item = deadlines.find(x => String(x.id) === String(id));
+  if (!item) return;
+  downloadICS(makeICS([item]), `${item.title.slice(0,30).replace(/\s+/g,'-')}.ics`);
+  toast(`Added "${item.title}" to calendar download.`);
+}
+
+function exportAllICS() {
+  if (!deadlines.length) { toast('No deadlines to export.'); return; }
+  downloadICS(makeICS(deadlines), 'syllabus-countdown.ics');
+  toast(`Exported ${deadlines.length} deadlines to calendar.`);
+}
+
+// ── FLOW ──
+async function parseAndShow() {
+  let text = '';
+  if (activeTab === 'paste') {
+    text = document.getElementById('syllabus-text').value.trim();
+  } else {
+    text = pendingPdfText;
+  }
+
+  if (!text) {
+    toast('Please paste your syllabus or upload a PDF first.');
+    return;
+  }
+
+  showLoading(true);
+  await new Promise(r => setTimeout(r, 300)); // let UI breathe
+
+  const parsed = parseDeadlines(text);
+  showLoading(false);
+
+  if (!parsed.length) {
+    toast('No deadlines found. Check the format and try again.');
+    return;
+  }
+
+  deadlines = parsed;
+  saveDeadlines();
+  showApp();
+  toast(`Found ${deadlines.length} deadline${deadlines.length > 1 ? 's' : ''}.`);
+}
+
+function showApp() {
+  document.getElementById('input-screen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  currentFilter = 'all';
+  document.querySelectorAll('.filter-btn').forEach((btn, i) => btn.classList.toggle('active', i === 0));
+  renderMain();
+}
+
+function resetToInput() {
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('input-screen').style.display = '';
+  document.getElementById('syllabus-text').value = '';
+  document.getElementById('file-name').textContent = '';
+  pendingPdfText = '';
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  const saved = loadDeadlines();
+  if (saved && saved.length > 0) {
+    deadlines = saved;
+    showApp();
+  }
+});
+</script>
+</body>
+</html>
